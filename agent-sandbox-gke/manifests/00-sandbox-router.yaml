@@ -79,7 +79,7 @@ spec:
       serviceAccountName: sandbox-router
       containers:
       - name: sandbox-router
-        image: registry.k8s.io/agent-sandbox/sandbox-router-go:v1.0.6
+        image: registry.k8s.io/agent-sandbox/sandbox-router-go:v1.0.12
         imagePullPolicy: IfNotPresent
         args:
         - --http-bind-address=:8080
