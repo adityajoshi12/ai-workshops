@@ -1,2 +1,2 @@
-k8s-agent-sandbox
+k8s-agent-sandbox>=1.0.12
 google-adk
