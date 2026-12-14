@@ -135,6 +135,8 @@ def get_sandbox(client: SandboxClient, tenant: str):
         namespace=NAMESPACE,
         claim_name=claim_name,
         adopt_existing=True,
+        # Explicit claims are caller-owned: delete the claim (and pod) after 1h (shutdownPolicy Delete) even if cleanup never runs.
+        shutdown_after_seconds=3600,
     )
     elapsed = time.monotonic() - start
     print(

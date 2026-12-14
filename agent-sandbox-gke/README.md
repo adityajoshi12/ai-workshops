@@ -1,29 +1,33 @@
 # Kubernetes Agent Sandbox on GKE — Autonomous Coding Agent Workshop
 
-Run an autonomous **Google ADK** coding agent that claims pre-warmed, **gVisor-isolated** Kubernetes pods in milliseconds, executes untrusted Python code and unit tests safely, persists state across conversational turns, and enforces zero-trust network and kernel isolation on **GKE Autopilot**.
+Run an autonomous **Google ADK** coding agent that claims pre-warmed, **gVisor-isolated** Kubernetes pods with no cold start, executes untrusted Python code and unit tests safely, persists state across conversational turns, and enforces zero-trust network and kernel isolation on **GKE Autopilot**.
 
 ```mermaid
 flowchart LR
     User["👤 Developer / ADK Web UI"]
     Agent["🤖 autofix_agent\n(Google ADK + Gemini)"]
-    Router["🔀 sandbox-router\n(agent-sandbox-system)"]
+    Router["🔀 sandbox-router (optional)\n(agent-sandbox-system)"]
     Pool["🔥 SandboxWarmPool\n(2 pre-warmed pods)"]
     PodA["📦 Sandbox Pod (alice)\ngVisor + Managed NetworkPolicy"]
     PodB["📦 Sandbox Pod (bob)\ngVisor + Managed NetworkPolicy"]
 
     User --> Agent
-    Agent -- "k8s-agent-sandbox SDK" --> Router
+    Agent -- "SandboxClaim (K8s API)" --> Pool
+    Agent -- "commands / files (tunnel or gateway)" --> Router
+    Agent -. "in-cluster: direct pod IP / DNS" .-> PodA
     Router -- "X-Sandbox-ID: workshop-alice" --> PodA
     Router -- "X-Sandbox-ID: workshop-bob" --> PodB
-    Pool -. "sub-second adoption" .-> PodA
-    Pool -. "sub-second adoption" .-> PodB
+    Pool -. "claim adopts a warm pod" .-> PodA
+    Pool -. "claim adopts a warm pod" .-> PodB
 ```
 
 | Component | Kind / Package | Role in the Workshop |
 |---|---|---|
+| `Sandbox` | Core CRD | The isolated, stateful pod the controller manages (created for you when a claim is bound) |
 | `workshop-template` | `SandboxTemplate` | Defines the gVisor pod spec, non-root security context (`uid=1000`), and `Managed` zero-trust `NetworkPolicy` |
-| `workshop-warmpool` | `SandboxWarmPool` | Keeps 2 pre-warmed sandbox pods running so agent claims complete in milliseconds |
-| `workshop-alice` / `workshop-bob` | `SandboxClaim` | Binds a tenant session to a dedicated warm pod (`adopt_existing=True` reconnects across turns) |
+| `workshop-warmpool` | `SandboxWarmPool` | Keeps 2 pre-warmed sandbox pods running so claims skip the cold start |
+| `workshop-alice` / `workshop-bob` | `SandboxClaim` | Requests a sandbox from the warm pool and binds a tenant session to a dedicated warm pod (`adopt_existing=True` reconnects across turns; `shutdownPolicy: Delete` after a 1h TTL) |
+| `sandbox-router` | Optional Go proxy | Data plane only: routes `X-Sandbox-*` headers to the sandbox pod. Never creates sandboxes. Used by tunnel/gateway modes; in-cluster clients can connect directly |
 | `workshop.py` | Python CLI (`k8s-agent-sandbox`) | 4-command walkthrough (`seed`, `fix`, `check-security`, `cleanup`) |
 | `autofix_agent/` | Google ADK Agent (`adk web`) | Interactive coding agent with 8 tools that autonomously diagnoses and patches 3 bugs inside the sandbox |
 
@@ -51,7 +55,7 @@ agent-sandbox-gke/
 
 ## Pre-Workshop Setup (5 min)
 
-Run [`setup-gke.sh`](setup-gke.sh) to create (or reuse) a GKE Autopilot cluster, install the Agent Sandbox controller (`v1.0.6`), and deploy `sandbox-router`:
+Run [`setup-gke.sh`](setup-gke.sh) to create (or reuse) a GKE Autopilot cluster, install the Agent Sandbox controller (`latest` release, tested with `v1.0.12`), and deploy `sandbox-router`:
 
 ```bash
 ./setup-gke.sh
@@ -90,13 +94,13 @@ kubectl get pods,sandboxclaims -n agent-sandbox-workshop -w
 
 ## Step 2: Walk Through the Sandbox Lifecycle with the Python SDK (10 min)
 
-Open [`workshop.py`](workshop.py) to see how `SandboxClient` claims a pre-warmed pod, writes files, runs commands, and reconnects across turns (`adopt_existing=True`).
+Open [`workshop.py`](workshop.py) to see how `SandboxClient` creates a `SandboxClaim` for a pre-warmed pod, writes files, runs commands, and reconnects across turns (`adopt_existing=True`).
 
 1. **Seed a buggy e-commerce checkout module (`order_service.py`) and run its test suite (3 of 4 tests fail):**
    ```bash
    python3 workshop.py seed --tenant alice
    ```
-   Notice in your `kubectl get pods -w` terminal that claiming `workshop-alice` immediately adopts one warm pod and triggers `workshop-warmpool` to spin up a replacement warm pod.
+   Notice in your `kubectl get pods,sandboxclaims -w` terminal that creating the `workshop-alice` SandboxClaim immediately adopts one warm pod and triggers `workshop-warmpool` to spin up a replacement warm pod.
 
 2. **Reconnect to `alice`'s existing sandbox (`adopt_existing=True`), patch all 3 bugs, and re-run the tests (all 4 pass):**
    ```bash
