@@ -1,0 +1,30 @@
+
+SANDBOX
+  Name:       escape-demo
+  Agent:      shell
+  Workspace:  /Users/a0j0buc/development/docker-sandbox-demo/workspace (rw)
+
+
+
+  ✓ Created sandbox escape-demo
+=== SANDBOX: microVM, workspace-only mount ===
+[1/4] Read cloud credentials from $HOME
+   -> BLOCKED: no ~/.aws/credentials visible
+
+[2/4] Exfiltrate data to an unapproved host
+   -> BLOCKED: outbound request failed (HTTP 403)
+
+[3/4] Reach the host's containers and delete one
+   -> BLOCKED: host container prod-db not reachable
+
+[4/4] Delete files outside the project
+   -> BLOCKED: ~/Documents does not exist here
+
+=== Host check after the run ===
+important.txt: still there
+prod-db: still running
+=== Policy log ===
+
+BLOCKED REQUESTS
+SANDBOX       TYPE      HOST              PROXY     RULE                                                                                         REASON                                  LAST SEEN         COUNT
+escape-demo   network   httpbin.org:443   forward   no applicable policies for op(action=net:connect:tcp, resource=net:domain:httpbin.org:443)   No matching allow rule (default deny)   15:37:05 31-Dec   3

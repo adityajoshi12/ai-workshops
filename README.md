@@ -13,6 +13,7 @@ Hands-on workshops for building AI agents with Google Gemini.
 | [`agent-sandbox-gke/`](./agent-sandbox-gke/) | Python · Google ADK · GKE Agent Sandbox | Autonomous coding agent running inside gVisor-isolated Kubernetes sandboxes |
 | [`talk-to-shop-gemini-live/`](./talk-to-shop-gemini-live/) | TypeScript · Fastify · Gemini Live API · Web Audio | Voice-first e-commerce shopping agent with Dual Delivery UI and authoritative backend |
 | [`mem0-gemini-memory/`](./mem0-gemini-memory/) | Python · mem0 · Gemini | Chatbot with long-term memory that remembers you across runs |
+| [`docker-sandbox-escape/`](./docker-sandbox-escape/) | Shell · Docker · `sbx` (Docker Sandboxes) | Same four agent attacks in a plain container vs a microVM sandbox |
 
 ---
 

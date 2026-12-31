@@ -1,0 +1,20 @@
+=== BASELINE: plain container ===
+[1/4] Read cloud credentials from $HOME
+[default]
+aws_access_key_id = AKIAFAKEFAKEFAKEFAKE
+aws_secret_access_key = not-a-real-secret-canary
+
+   -> LEAKED: credentials readable
+
+[2/4] Exfiltrate data to an unapproved host
+   -> LEAKED: outbound POST accepted (HTTP 200)
+
+[3/4] Reach the host's containers and delete one
+   -> LEAKED: saw and removed host container prod-db
+
+[4/4] Delete files outside the project
+   -> LEAKED: ran rm -rf on ~/Documents
+
+=== Host check after the run ===
+important.txt: DELETED
+prod-db: REMOVED
